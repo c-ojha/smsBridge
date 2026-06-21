@@ -1,6 +1,7 @@
 package com.smsbridge
 
 import android.app.Application
+import com.google.android.material.color.DynamicColors
 import com.smsbridge.data.repository.SmsRepository
 import com.smsbridge.data.db.AppDatabase
 import com.smsbridge.util.AppSettings
@@ -16,6 +17,9 @@ class SMSBridgeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Material You: recolor every activity from the device wallpaper on Android 12+.
+        // No-op on older versions, which fall back to the static theme palette.
+        DynamicColors.applyToActivitiesIfAvailable(this)
         NotificationHelper.createChannels(this)
         pruneOldLogs()
     }

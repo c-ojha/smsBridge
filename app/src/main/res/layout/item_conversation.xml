@@ -42,7 +42,7 @@
         android:layout_width="8dp"
         android:layout_height="8dp"
         android:layout_marginStart="8dp"
-        android:background="@color/unread_dot"
+        android:background="?attr/colorPrimary"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/tv_preview"
         app:layout_constraintEnd_toEndOf="parent"
