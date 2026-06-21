@@ -22,7 +22,8 @@ import java.util.concurrent.TimeUnit
  * For every enabled webhook whose filters match, it:
  *   1. Creates a delivery log entry
  *   2. Attempts HTTP POST with configured headers
- *   3. Retries up to webhook.retryCount times with exponential back-off
+ *   3. On failure, retries up to webhook.retryCount more times (1 initial send +
+ *      retryCount retries) with exponential back-off
  *   4. Updates log status (SUCCESS / FAILED) and shows a notification on final failure
  */
 class WebhookDispatcher(private val context: Context) {
@@ -35,11 +36,16 @@ class WebhookDispatcher(private val context: Context) {
     )
     private val smsRepo = SmsRepository(db.messageDao(), db.deliveryLogDao())
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .build()
+    // Timeout is read from user settings each time the dispatcher is created
+    // (a fresh instance is created per incoming SMS), so changes take effect immediately.
+    private val client = run {
+        val timeout = com.smsbridge.util.AppSettings(context).httpTimeoutSec.toLong()
+        OkHttpClient.Builder()
+            .connectTimeout(timeout, TimeUnit.SECONDS)
+            .readTimeout(timeout, TimeUnit.SECONDS)
+            .writeTimeout(timeout, TimeUnit.SECONDS)
+            .build()
+    }
 
     suspend fun dispatch(sender: String, body: String) {
         val webhooks = webhookRepo.getEnabledWebhooks()
@@ -69,7 +75,18 @@ class WebhookDispatcher(private val context: Context) {
             var lastCode = 0
             var lastError: String? = null
 
-            repeat(webhook.retryCount) { attempt ->
+            // Headers and payload are identical across retries, so resolve them once
+            // (DB read + per-header AES-GCM decrypt) instead of on every attempt.
+            val resolvedHeaders = webhookRepo.getHeaders(webhook.id).mapNotNull { header ->
+                val value = webhookRepo.decryptHeaderValue(header.encryptedValue)
+                if (header.key.isNotBlank() && value.isNotBlank()) header.key to value else null
+            }
+            val payloadBody = buildPayload(sender, body).toString()
+                .toRequestBody("application/json".toMediaType())
+
+            // One initial send plus up to retryCount retries (matches the "Max Retries" label).
+            val totalAttempts = webhook.retryCount + 1
+            repeat(totalAttempts) { attempt ->
                 if (success) return@repeat
                 val attemptNum = attempt + 1
 
@@ -77,18 +94,8 @@ class WebhookDispatcher(private val context: Context) {
                 smsRepo.updateLog(log)
 
                 try {
-                    val headers = webhookRepo.getHeaders(webhook.id)
-                    val payload = buildPayload(sender, body)
-
-                    val requestBuilder = Request.Builder().url(webhook.url)
-                        .post(payload.toString().toRequestBody("application/json".toMediaType()))
-
-                    headers.forEach { header ->
-                        val value = webhookRepo.decryptHeaderValue(header.encryptedValue)
-                        if (header.key.isNotBlank() && value.isNotBlank()) {
-                            requestBuilder.addHeader(header.key, value)
-                        }
-                    }
+                    val requestBuilder = Request.Builder().url(webhook.url).post(payloadBody)
+                    resolvedHeaders.forEach { (key, value) -> requestBuilder.addHeader(key, value) }
 
                     client.newCall(requestBuilder.build()).execute().use { response ->
                         lastCode = response.code
@@ -103,7 +110,7 @@ class WebhookDispatcher(private val context: Context) {
                     Log.w("WebhookDispatcher", "Attempt $attemptNum failed for ${webhook.name}: $lastError")
                 }
 
-                if (!success && attempt < webhook.retryCount - 1) {
+                if (!success && attempt < totalAttempts - 1) {
                     delay(webhook.retryDelayMs * (attempt + 1))
                 }
             }
@@ -122,7 +129,10 @@ class WebhookDispatcher(private val context: Context) {
 
     private fun buildPayload(sender: String, body: String): JSONObject = JSONObject().apply {
         put("sender", sender)
+        // "body" is the canonical field (matches the BODY filter name); "message" kept for
+        // backward compatibility with existing receivers. Both carry the same SMS text.
         put("body", body)
+        put("message", body)
         put("timestamp", System.currentTimeMillis())
         put("device_id", android.provider.Settings.Secure.getString(
             context.contentResolver, android.provider.Settings.Secure.ANDROID_ID
