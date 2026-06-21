@@ -11,6 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -39,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyWindowInsets()
 
         val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHost.navController
@@ -46,6 +50,20 @@ class MainActivity : AppCompatActivity() {
 
         checkAndRequestPermissions()
         SmsForegroundService.startPersistent(this)
+    }
+
+    /**
+     * targetSdk 35 forces edge-to-edge, so without this the toolbars would draw behind the
+     * status bar (title misaligned). Push content below the status bar and pad the bottom
+     * nav above the gesture/navigation bar.
+     */
+    private fun applyWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.navHostFragment.updatePadding(top = bars.top, left = bars.left, right = bars.right)
+            binding.bottomNav.updatePadding(bottom = bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
     }
 
     private fun checkAndRequestPermissions() {
