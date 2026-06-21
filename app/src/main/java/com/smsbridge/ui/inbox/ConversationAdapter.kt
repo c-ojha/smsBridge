@@ -10,7 +10,8 @@ import com.smsbridge.databinding.ItemConversationBinding
 import com.smsbridge.util.SmsUtils
 
 class ConversationAdapter(
-    private val onClick: (MessageEntity) -> Unit
+    private val onClick: (MessageEntity) -> Unit,
+    private val onLongClick: (MessageEntity) -> Unit
 ) : ListAdapter<MessageEntity, ConversationAdapter.ViewHolder>(DIFF) {
 
     inner class ViewHolder(private val b: ItemConversationBinding) : RecyclerView.ViewHolder(b.root) {
@@ -20,6 +21,7 @@ class ConversationAdapter(
             b.tvTime.text = SmsUtils.formatTimestamp(item.timestamp)
             b.tvUnread.visibility = if (!item.read) android.view.View.VISIBLE else android.view.View.GONE
             b.root.setOnClickListener { onClick(item) }
+            b.root.setOnLongClickListener { onLongClick(item); true }
         }
     }
 

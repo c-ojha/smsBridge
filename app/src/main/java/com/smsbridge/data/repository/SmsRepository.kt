@@ -28,6 +28,8 @@ class SmsRepository(
 
     suspend fun deleteConversation(address: String) = messageDao.deleteConversation(address)
 
+    suspend fun deleteAllMessages() = messageDao.deleteAll()
+
     suspend fun insertLog(log: DeliveryLogEntity): Long = deliveryLogDao.insert(log)
 
     suspend fun updateLog(log: DeliveryLogEntity) = deliveryLogDao.update(log)

@@ -29,4 +29,7 @@ interface MessageDao {
 
     @Query("DELETE FROM messages WHERE address = :address")
     suspend fun deleteConversation(address: String)
+
+    @Query("DELETE FROM messages")
+    suspend fun deleteAll()
 }
