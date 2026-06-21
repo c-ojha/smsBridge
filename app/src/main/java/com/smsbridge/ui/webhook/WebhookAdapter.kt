@@ -11,7 +11,8 @@ import com.smsbridge.databinding.ItemWebhookBinding
 class WebhookAdapter(
     private val onEdit: (WebhookEntity) -> Unit,
     private val onToggle: (WebhookEntity, Boolean) -> Unit,
-    private val onDelete: (WebhookEntity) -> Unit
+    private val onDelete: (WebhookEntity) -> Unit,
+    private val onShare: (WebhookEntity) -> Unit
 ) : ListAdapter<WebhookEntity, WebhookAdapter.ViewHolder>(DIFF) {
 
     inner class ViewHolder(private val b: ItemWebhookBinding) : RecyclerView.ViewHolder(b.root) {
@@ -21,6 +22,7 @@ class WebhookAdapter(
             b.switchEnabled.isChecked = item.enabled
             b.switchEnabled.setOnCheckedChangeListener { _, checked -> onToggle(item, checked) }
             b.btnEdit.setOnClickListener { onEdit(item) }
+            b.btnShare.setOnClickListener { onShare(item) }
             b.btnDelete.setOnClickListener { onDelete(item) }
             b.root.setOnClickListener { onEdit(item) }
         }
