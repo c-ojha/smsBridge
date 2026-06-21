@@ -24,6 +24,8 @@ class WebhookEditFragment : Fragment() {
     private val binding get() = _binding!!
     private val viewModel: WebhookEditViewModel by viewModels()
     private var webhookId: Long = -1L
+    /** The loaded entity when editing — kept so save preserves fields not shown in the form. */
+    private var loadedWebhook: WebhookEntity? = null
     private lateinit var filterAdapter: FilterRuleAdapter
     private lateinit var headerAdapter: HeaderAdapter
 
@@ -56,6 +58,11 @@ class WebhookEditFragment : Fragment() {
             lifecycleScope.launch {
                 viewModel.getWebhook(webhookId)?.let { populateForm(it) }
             }
+        } else {
+            // Pre-fill retry fields for a new webhook from global defaults in Settings
+            val settings = com.smsbridge.util.AppSettings(requireContext())
+            binding.etRetryCount.setText(settings.defaultRetryCount.toString())
+            binding.etRetryDelay.setText(settings.defaultRetryDelaySec.toString())
         }
 
         viewModel.filters.observe(viewLifecycleOwner) { filterAdapter.submitList(it) }
@@ -82,6 +89,7 @@ class WebhookEditFragment : Fragment() {
     }
 
     private fun populateForm(webhook: WebhookEntity) {
+        loadedWebhook = webhook
         binding.etName.setText(webhook.name)
         binding.etUrl.setText(webhook.url)
         binding.etRetryCount.setText(webhook.retryCount.toString())
@@ -100,13 +108,18 @@ class WebhookEditFragment : Fragment() {
         val retryDelayMs = (binding.etRetryDelay.text.toString().toLongOrNull() ?: 5L) * 1000L
         val operator = if (binding.spinnerOperator.selectedItemPosition == 1) "OR" else "AND"
 
+        val existing = loadedWebhook
         val webhook = WebhookEntity(
             id = if (webhookId > 0) webhookId else 0,
             name = name,
             url = url,
+            // Preserve fields not editable in this form so a save doesn't silently
+            // re-enable a disabled webhook or reset its creation time.
+            enabled = existing?.enabled ?: true,
             retryCount = retryCount.coerceIn(1, 10),
             retryDelayMs = retryDelayMs.coerceIn(1000L, 60_000L),
-            filterOperator = operator
+            filterOperator = operator,
+            createdAt = existing?.createdAt ?: System.currentTimeMillis()
         )
         viewModel.saveWebhook(webhook)
         Toast.makeText(requireContext(), "Webhook saved", Toast.LENGTH_SHORT).show()

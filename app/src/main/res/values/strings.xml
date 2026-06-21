@@ -9,8 +9,15 @@
 
     <!-- Inbox -->
     <string name="no_messages">No messages yet</string>
+    <string name="delete_all">Delete all conversations</string>
+    <string name="delete_conversation">Delete conversation</string>
+    <string name="delete_all_confirm">Delete ALL conversations? This cannot be undone.</string>
+    <string name="delete_conversation_confirm">Delete this entire conversation? This cannot be undone.</string>
     <string name="compose">Compose</string>
     <string name="type_message">Type a message…</string>
+    <string name="new_message">New message</string>
+    <string name="recipient_hint">Phone number</string>
+    <string name="recipient_required">Enter a phone number</string>
 
     <!-- Webhooks -->
     <string name="no_webhooks">No webhooks configured.\nTap + to add one.</string>
@@ -32,4 +39,37 @@
 
     <!-- Log -->
     <string name="no_logs">No delivery logs yet</string>
+
+    <!-- QR share / import -->
+    <string name="share">Share</string>
+    <string name="share_webhook">Share webhook</string>
+    <string name="scan_import">Scan QR</string>
+    <string name="scan_prompt">Point camera at an SMSBridge webhook QR</string>
+    <string name="qr_share_hint">Scan this with another device’s SMSBridge to copy this webhook. Contains secret values — share only with people you trust.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="settings_delivery">Delivery</string>
+    <string name="http_timeout_sec">HTTP timeout (seconds)</string>
+    <string name="log_retention_days">Delivery log retention (days)</string>
+    <string name="default_retry_count">Default max retries (new webhooks)</string>
+    <string name="default_retry_delay_sec">Default retry delay (seconds)</string>
+    <string name="save_settings">Save Settings</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="settings_permissions">Permissions &amp; Status</string>
+    <string name="grant">Grant</string>
+    <string name="granted">Granted</string>
+    <string name="enable">Enable</string>
+    <string name="perm_default_sms">Default SMS app</string>
+    <string name="perm_read_sms">Read SMS</string>
+    <string name="perm_receive_sms">Receive SMS</string>
+    <string name="perm_send_sms">Send SMS</string>
+    <string name="perm_contacts">Read contacts</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_camera">Camera (QR scan)</string>
+    <string name="perm_battery">Ignore battery optimization</string>
+    <string name="perm_autostart">Autostart (manufacturer setting)</string>
+    <string name="open">Open</string>
+    <string name="autostart_hint">Find SMSBridge in the list and turn Autostart ON so it keeps running after reboot.</string>
+    <string name="autostart_not_found">Open phone Settings and enable Autostart for SMSBridge manually.</string>
 </resources>

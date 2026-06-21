@@ -1,0 +1,45 @@
+package com.smsbridge.util
+
+import android.content.Context
+
+/**
+ * Global, user-configurable settings backed by SharedPreferences.
+ * These replace values that used to be hardcoded across the app:
+ *   - HTTP timeout used by [com.smsbridge.service.WebhookDispatcher]
+ *   - Delivery-log retention used by auto-prune on app start
+ *   - Default retry count / delay pre-filled when creating a new webhook
+ */
+class AppSettings(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    var httpTimeoutSec: Int
+        get() = prefs.getInt(KEY_HTTP_TIMEOUT, DEFAULT_HTTP_TIMEOUT_SEC).coerceIn(5, 120)
+        set(value) = prefs.edit().putInt(KEY_HTTP_TIMEOUT, value.coerceIn(5, 120)).apply()
+
+    var logRetentionDays: Int
+        get() = prefs.getInt(KEY_LOG_RETENTION, DEFAULT_LOG_RETENTION_DAYS).coerceIn(1, 365)
+        set(value) = prefs.edit().putInt(KEY_LOG_RETENTION, value.coerceIn(1, 365)).apply()
+
+    var defaultRetryCount: Int
+        get() = prefs.getInt(KEY_DEFAULT_RETRY_COUNT, DEFAULT_RETRY_COUNT).coerceIn(1, 10)
+        set(value) = prefs.edit().putInt(KEY_DEFAULT_RETRY_COUNT, value.coerceIn(1, 10)).apply()
+
+    var defaultRetryDelaySec: Int
+        get() = prefs.getInt(KEY_DEFAULT_RETRY_DELAY, DEFAULT_RETRY_DELAY_SEC).coerceIn(1, 60)
+        set(value) = prefs.edit().putInt(KEY_DEFAULT_RETRY_DELAY, value.coerceIn(1, 60)).apply()
+
+    companion object {
+        private const val PREFS_NAME = "smsbridge_settings"
+        private const val KEY_HTTP_TIMEOUT = "http_timeout_sec"
+        private const val KEY_LOG_RETENTION = "log_retention_days"
+        private const val KEY_DEFAULT_RETRY_COUNT = "default_retry_count"
+        private const val KEY_DEFAULT_RETRY_DELAY = "default_retry_delay_sec"
+
+        const val DEFAULT_HTTP_TIMEOUT_SEC = 15
+        const val DEFAULT_LOG_RETENTION_DAYS = 30
+        const val DEFAULT_RETRY_COUNT = 3
+        const val DEFAULT_RETRY_DELAY_SEC = 5
+    }
+}
