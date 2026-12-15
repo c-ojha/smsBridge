@@ -49,6 +49,10 @@ class SmsRepository(
 
     suspend fun deleteAllLogs() = deliveryLogDao.deleteAll()
 
+    suspend fun deleteSuccessfulLogs() = deliveryLogDao.deleteSuccessful()
+
+    suspend fun trimLogs(keep: Int) = deliveryLogDao.trimToNewest(keep)
+
     suspend fun pruneOldLogs(keepDays: Int = 30) {
         val cutoff = System.currentTimeMillis() - (keepDays * 24 * 60 * 60 * 1000L)
         deliveryLogDao.pruneOlderThan(cutoff)

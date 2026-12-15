@@ -55,6 +55,9 @@
     <string name="settings_delivery">Delivery</string>
     <string name="http_timeout_sec">HTTP timeout (seconds)</string>
     <string name="log_retention_days">Delivery log retention (days)</string>
+    <string name="max_log_entries">Max delivery log entries</string>
+    <string name="max_log_entries_help">Older entries are removed beyond this count. 0 = no limit.</string>
+    <string name="only_failed_logs">Keep only failed deliveries in the log</string>
     <string name="auto_delete_forwarded_days">Auto-delete forwarded SMS after (days)</string>
     <string name="auto_delete_forwarded_help">0 = keep forever. Only messages that every matching webhook accepted are deleted; failed or unmatched ones are kept.</string>
     <string name="default_retry_count">Default max retries (new webhooks)</string>

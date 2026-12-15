@@ -27,6 +27,17 @@ interface DeliveryLogDao {
     @Query("DELETE FROM delivery_logs WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("DELETE FROM delivery_logs WHERE status = 'SUCCESS'")
+    suspend fun deleteSuccessful()
+
+    /** Keeps only the newest [keep] rows. No-op when there are [keep] or fewer. */
+    @Query("""
+        DELETE FROM delivery_logs WHERE id <= (
+            SELECT id FROM delivery_logs ORDER BY id DESC LIMIT 1 OFFSET :keep
+        )
+    """)
+    suspend fun trimToNewest(keep: Int)
+
     @Query("DELETE FROM delivery_logs")
     suspend fun deleteAll()
 }

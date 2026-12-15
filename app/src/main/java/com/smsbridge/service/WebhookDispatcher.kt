@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Core forwarding engine. Called from SmsForegroundService on each incoming SMS.
  * For every enabled webhook whose filters match, it:
- *   1. Creates a delivery log entry
+ *   1. Creates a delivery log entry (in failed-only mode, only if the delivery fails)
  *   2. Attempts HTTP POST with configured headers
  *   3. On failure, retries up to webhook.retryCount more times (1 initial send +
  *      retryCount retries) with exponential back-off
@@ -35,11 +35,12 @@ class WebhookDispatcher(private val context: Context) {
         com.smsbridge.util.SecureStorage(context)
     )
     private val smsRepo = SmsRepository(db.messageDao(), db.deliveryLogDao())
+    private val settings = com.smsbridge.util.AppSettings(context)
 
     // Timeout is read from user settings each time the dispatcher is created
     // (a fresh instance is created per incoming SMS), so changes take effect immediately.
     private val client = run {
-        val timeout = com.smsbridge.util.AppSettings(context).httpTimeoutSec.toLong()
+        val timeout = settings.httpTimeoutSec.toLong()
         OkHttpClient.Builder()
             .connectTimeout(timeout, TimeUnit.SECONDS)
             .readTimeout(timeout, TimeUnit.SECONDS)
@@ -55,28 +56,21 @@ class WebhookDispatcher(private val context: Context) {
         val webhooks = webhookRepo.getEnabledWebhooks()
         var matched = false
         var allDelivered = true
+        val onlyFailedLogs = settings.keepOnlyFailedLogs
         for (webhook in webhooks) {
             val rules = webhookRepo.getFilters(webhook.id)
             if (!FilterMatcher.matches(webhook, rules, sender, body)) continue
             matched = true
 
-            val logId = smsRepo.insertLog(
-                DeliveryLogEntity(
-                    webhookId = webhook.id,
-                    webhookName = webhook.name,
-                    sender = sender,
-                    bodyPreview = body.take(120)
-                )
-            )
-
-            // Construct with the DB-assigned ID directly — no round-trip query needed
+            // In failed-only mode nothing is written unless the delivery ultimately fails, so a
+            // successful forward costs zero log writes (was: 1 insert + 2 or more updates).
             var log = DeliveryLogEntity(
-                id = logId,
                 webhookId = webhook.id,
                 webhookName = webhook.name,
                 sender = sender,
                 bodyPreview = body.take(120)
             )
+            if (!onlyFailedLogs) log = log.copy(id = smsRepo.insertLog(log))
 
             var success = false
             var lastCode = 0
@@ -98,7 +92,7 @@ class WebhookDispatcher(private val context: Context) {
                 val attemptNum = attempt + 1
 
                 log = log.copy(status = DeliveryStatus.RETRYING, attempts = attemptNum, lastAttemptAt = System.currentTimeMillis())
-                smsRepo.updateLog(log)
+                if (!onlyFailedLogs) smsRepo.updateLog(log)
 
                 try {
                     val requestBuilder = Request.Builder().url(webhook.url).post(payloadBody)
@@ -123,7 +117,11 @@ class WebhookDispatcher(private val context: Context) {
             }
 
             val finalStatus = if (success) DeliveryStatus.SUCCESS else DeliveryStatus.FAILED
-            smsRepo.updateLog(log.copy(status = finalStatus, responseCode = lastCode, errorMessage = lastError))
+            val finalLog = log.copy(status = finalStatus, responseCode = lastCode, errorMessage = lastError)
+            when {
+                !onlyFailedLogs -> smsRepo.updateLog(finalLog)
+                !success -> smsRepo.insertLog(finalLog)
+            }
 
             if (!success) {
                 allDelivered = false
@@ -133,6 +131,8 @@ class WebhookDispatcher(private val context: Context) {
                 )
             }
         }
+        // Enforce the cap as logs are written — the daily job alone can't hold it on busy phones.
+        if (matched) settings.maxLogEntries.takeIf { it > 0 }?.let { smsRepo.trimLogs(it) }
         return matched && allDelivered
     }
 
