@@ -2,9 +2,8 @@ package com.smsbridge
 
 import android.app.Application
 import com.google.android.material.color.DynamicColors
-import com.smsbridge.data.repository.SmsRepository
 import com.smsbridge.data.db.AppDatabase
-import com.smsbridge.util.AppSettings
+import com.smsbridge.service.CleanupWorker
 import com.smsbridge.util.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,17 +20,10 @@ class SMSBridgeApp : Application() {
         // No-op on older versions, which fall back to the static theme palette.
         DynamicColors.applyToActivitiesIfAvailable(this)
         NotificationHelper.createChannels(this)
-        pruneOldLogs()
-    }
-
-    /** Drop delivery logs older than the user-configured retention window. */
-    private fun pruneOldLogs() {
+        CleanupWorker.schedule(this)
+        // Also clean once at startup, in case the daily job has been deferred by the OS.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            runCatching {
-                val keepDays = AppSettings(this@SMSBridgeApp).logRetentionDays
-                SmsRepository(database.messageDao(), database.deliveryLogDao())
-                    .pruneOldLogs(keepDays)
-            }
+            runCatching { CleanupWorker.cleanNow(this@SMSBridgeApp) }
         }
     }
 }

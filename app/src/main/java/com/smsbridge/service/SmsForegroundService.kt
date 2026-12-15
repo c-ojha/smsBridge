@@ -41,7 +41,7 @@ class SmsForegroundService : Service() {
         if (sender != null && body != null) {
             scope.launch {
                 // Save to local inbox first
-                smsRepo.insertMessage(
+                val messageId = smsRepo.insertMessage(
                     MessageEntity(
                         address = sender,
                         body = body,
@@ -55,7 +55,9 @@ class SmsForegroundService : Service() {
                     NotificationHelper.NOTIF_INCOMING_BASE_ID + sender.hashCode()
                 )
                 // Forward to matching webhooks
-                dispatcher.dispatch(sender, body)
+                if (dispatcher.dispatch(sender, body) && messageId > 0) {
+                    smsRepo.markForwarded(messageId)
+                }
             }
         }
 

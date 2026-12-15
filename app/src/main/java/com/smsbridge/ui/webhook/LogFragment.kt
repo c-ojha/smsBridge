@@ -9,7 +9,12 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.AndroidViewModel
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.asLiveData
+import androidx.lifecycle.viewModelScope
+import com.smsbridge.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -25,6 +30,10 @@ import com.smsbridge.util.SmsUtils
 class LogViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SmsRepository((app as SMSBridgeApp).database.messageDao(), app.database.deliveryLogDao())
     val logs = repo.observeDeliveryLogs().asLiveData()
+
+    fun delete(id: Long) = viewModelScope.launch(Dispatchers.IO) { repo.deleteLog(id) }
+
+    fun clearAll() = viewModelScope.launch(Dispatchers.IO) { repo.deleteAllLogs() }
 }
 
 class LogFragment : Fragment() {
@@ -34,7 +43,7 @@ class LogFragment : Fragment() {
     private val viewModel: LogViewModel by viewModels()
 
     // Single class-level adapter — no local shadowing in onViewCreated
-    private val logAdapter = LogAdapter()
+    private val logAdapter = LogAdapter { log -> confirmDelete(log) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentLogBinding.inflate(inflater, container, false)
@@ -46,10 +55,33 @@ class LogFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = logAdapter
         }
+        binding.toolbar.inflateMenu(R.menu.log_menu)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_clear_logs) { confirmClearAll(); true } else false
+        }
         viewModel.logs.observe(viewLifecycleOwner) { logs ->
             logAdapter.submitList(logs)
             binding.emptyState.visibility = if (logs.isEmpty()) View.VISIBLE else View.GONE
+            binding.toolbar.menu.findItem(R.id.action_clear_logs)?.isVisible = logs.isNotEmpty()
         }
+    }
+
+    private fun confirmDelete(log: DeliveryLogEntity) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.delete_log)
+            .setMessage("${log.webhookName} · ${log.sender}")
+            .setPositiveButton(R.string.delete) { _, _ -> viewModel.delete(log.id) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmClearAll() {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.clear_logs)
+            .setMessage(R.string.clear_logs_confirm)
+            .setPositiveButton(R.string.delete) { _, _ -> viewModel.clearAll() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroyView() {
@@ -58,7 +90,9 @@ class LogFragment : Fragment() {
     }
 }
 
-class LogAdapter : ListAdapter<DeliveryLogEntity, LogAdapter.ViewHolder>(DIFF) {
+class LogAdapter(
+    private val onLongClick: (DeliveryLogEntity) -> Unit
+) : ListAdapter<DeliveryLogEntity, LogAdapter.ViewHolder>(DIFF) {
     inner class ViewHolder(private val b: ItemDeliveryLogBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: DeliveryLogEntity) {
             b.tvWebhook.text = item.webhookName
@@ -77,6 +111,7 @@ class LogAdapter : ListAdapter<DeliveryLogEntity, LogAdapter.ViewHolder>(DIFF) {
             b.tvStatus.setTextColor(typedValue.data)
             b.tvError.text = item.errorMessage ?: ""
             b.tvError.visibility = if (item.errorMessage != null) View.VISIBLE else View.GONE
+            b.root.setOnLongClickListener { onLongClick(item); true }
         }
     }
 

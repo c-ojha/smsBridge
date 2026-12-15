@@ -16,7 +16,9 @@ data class MessageEntity(
     /** 1 = inbox, 2 = sent */
     val type: Int = 1,
     val read: Boolean = false,
-    val threadId: Long = 0L
+    val threadId: Long = 0L,
+    /** When every matching webhook accepted this message; null = not (fully) forwarded. */
+    val forwardedAt: Long? = null
 )
 
 object MessageType {

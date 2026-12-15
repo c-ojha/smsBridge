@@ -23,4 +23,10 @@ interface DeliveryLogDao {
 
     @Query("DELETE FROM delivery_logs WHERE createdAt < :olderThan")
     suspend fun pruneOlderThan(olderThan: Long)
+
+    @Query("DELETE FROM delivery_logs WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM delivery_logs")
+    suspend fun deleteAll()
 }

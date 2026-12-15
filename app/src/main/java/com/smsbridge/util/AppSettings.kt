@@ -22,6 +22,11 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(KEY_LOG_RETENTION, DEFAULT_LOG_RETENTION_DAYS).coerceIn(1, 365)
         set(value) = prefs.edit().putInt(KEY_LOG_RETENTION, value.coerceIn(1, 365)).apply()
 
+    /** Days to keep a message after it was forwarded successfully. 0 = never auto-delete. */
+    var autoDeleteForwardedDays: Int
+        get() = prefs.getInt(KEY_AUTO_DELETE_FORWARDED, DEFAULT_AUTO_DELETE_FORWARDED_DAYS).coerceIn(0, 365)
+        set(value) = prefs.edit().putInt(KEY_AUTO_DELETE_FORWARDED, value.coerceIn(0, 365)).apply()
+
     var defaultRetryCount: Int
         get() = prefs.getInt(KEY_DEFAULT_RETRY_COUNT, DEFAULT_RETRY_COUNT).coerceIn(1, 10)
         set(value) = prefs.edit().putInt(KEY_DEFAULT_RETRY_COUNT, value.coerceIn(1, 10)).apply()
@@ -34,11 +39,13 @@ class AppSettings(context: Context) {
         private const val PREFS_NAME = "smsbridge_settings"
         private const val KEY_HTTP_TIMEOUT = "http_timeout_sec"
         private const val KEY_LOG_RETENTION = "log_retention_days"
+        private const val KEY_AUTO_DELETE_FORWARDED = "auto_delete_forwarded_days"
         private const val KEY_DEFAULT_RETRY_COUNT = "default_retry_count"
         private const val KEY_DEFAULT_RETRY_DELAY = "default_retry_delay_sec"
 
         const val DEFAULT_HTTP_TIMEOUT_SEC = 15
         const val DEFAULT_LOG_RETENTION_DAYS = 30
+        const val DEFAULT_AUTO_DELETE_FORWARDED_DAYS = 0
         const val DEFAULT_RETRY_COUNT = 3
         const val DEFAULT_RETRY_DELAY_SEC = 5
     }

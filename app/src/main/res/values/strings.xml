@@ -39,6 +39,9 @@
 
     <!-- Log -->
     <string name="no_logs">No delivery logs yet</string>
+    <string name="clear_logs">Clear all logs</string>
+    <string name="clear_logs_confirm">Delete all delivery logs? This cannot be undone.</string>
+    <string name="delete_log">Delete this log entry?</string>
 
     <!-- QR share / import -->
     <string name="share">Share</string>
@@ -52,6 +55,8 @@
     <string name="settings_delivery">Delivery</string>
     <string name="http_timeout_sec">HTTP timeout (seconds)</string>
     <string name="log_retention_days">Delivery log retention (days)</string>
+    <string name="auto_delete_forwarded_days">Auto-delete forwarded SMS after (days)</string>
+    <string name="auto_delete_forwarded_help">0 = keep forever. Only messages that every matching webhook accepted are deleted; failed or unmatched ones are kept.</string>
     <string name="default_retry_count">Default max retries (new webhooks)</string>
     <string name="default_retry_delay_sec">Default retry delay (seconds)</string>
     <string name="save_settings">Save Settings</string>

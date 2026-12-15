@@ -30,6 +30,12 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE address = :address")
     suspend fun deleteConversation(address: String)
 
+    @Query("UPDATE messages SET forwardedAt = :at WHERE id = :id")
+    suspend fun markForwarded(id: Long, at: Long)
+
+    @Query("DELETE FROM messages WHERE forwardedAt IS NOT NULL AND forwardedAt < :olderThan")
+    suspend fun deleteForwardedOlderThan(olderThan: Long): Int
+
     @Query("DELETE FROM messages")
     suspend fun deleteAll()
 }

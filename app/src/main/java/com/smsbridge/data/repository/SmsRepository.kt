@@ -36,6 +36,19 @@ class SmsRepository(
 
     suspend fun getPendingLogs(): List<DeliveryLogEntity> = deliveryLogDao.getPending()
 
+    suspend fun markForwarded(messageId: Long) =
+        messageDao.markForwarded(messageId, System.currentTimeMillis())
+
+    /** Deletes messages that were successfully forwarded more than [keepDays] days ago. */
+    suspend fun pruneForwardedMessages(keepDays: Int): Int {
+        val cutoff = System.currentTimeMillis() - (keepDays * 24 * 60 * 60 * 1000L)
+        return messageDao.deleteForwardedOlderThan(cutoff)
+    }
+
+    suspend fun deleteLog(id: Long) = deliveryLogDao.deleteById(id)
+
+    suspend fun deleteAllLogs() = deliveryLogDao.deleteAll()
+
     suspend fun pruneOldLogs(keepDays: Int = 30) {
         val cutoff = System.currentTimeMillis() - (keepDays * 24 * 60 * 60 * 1000L)
         deliveryLogDao.pruneOlderThan(cutoff)

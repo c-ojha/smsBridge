@@ -47,11 +47,18 @@ class WebhookDispatcher(private val context: Context) {
             .build()
     }
 
-    suspend fun dispatch(sender: String, body: String) {
+    /**
+     * @return true when at least one webhook matched and every matching webhook accepted the
+     * message — i.e. it is fully forwarded and safe to auto-delete later.
+     */
+    suspend fun dispatch(sender: String, body: String): Boolean {
         val webhooks = webhookRepo.getEnabledWebhooks()
+        var matched = false
+        var allDelivered = true
         for (webhook in webhooks) {
             val rules = webhookRepo.getFilters(webhook.id)
             if (!FilterMatcher.matches(webhook, rules, sender, body)) continue
+            matched = true
 
             val logId = smsRepo.insertLog(
                 DeliveryLogEntity(
@@ -119,12 +126,14 @@ class WebhookDispatcher(private val context: Context) {
             smsRepo.updateLog(log.copy(status = finalStatus, responseCode = lastCode, errorMessage = lastError))
 
             if (!success) {
+                allDelivered = false
                 NotificationHelper.showForwardFailure(
                     context, webhook.name, sender,
                     NotificationHelper.NOTIF_FAILURE_BASE_ID + webhook.id.toInt()
                 )
             }
         }
+        return matched && allDelivered
     }
 
     private fun buildPayload(sender: String, body: String): JSONObject = JSONObject().apply {

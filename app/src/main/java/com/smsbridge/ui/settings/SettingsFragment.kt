@@ -22,7 +22,11 @@ import androidx.fragment.app.Fragment
 import com.smsbridge.R
 import com.smsbridge.databinding.FragmentSettingsBinding
 import com.smsbridge.databinding.ItemPermissionBinding
+import com.smsbridge.service.CleanupWorker
 import com.smsbridge.util.AppSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class SettingsFragment : Fragment() {
 
@@ -57,6 +61,7 @@ class SettingsFragment : Fragment() {
     private fun loadSettings() {
         binding.etHttpTimeout.setText(settings.httpTimeoutSec.toString())
         binding.etLogRetention.setText(settings.logRetentionDays.toString())
+        binding.etAutoDeleteForwarded.setText(settings.autoDeleteForwardedDays.toString())
         binding.etDefaultRetryCount.setText(settings.defaultRetryCount.toString())
         binding.etDefaultRetryDelay.setText(settings.defaultRetryDelaySec.toString())
     }
@@ -64,11 +69,15 @@ class SettingsFragment : Fragment() {
     private fun saveSettings() {
         binding.etHttpTimeout.text?.toString()?.toIntOrNull()?.let { settings.httpTimeoutSec = it }
         binding.etLogRetention.text?.toString()?.toIntOrNull()?.let { settings.logRetentionDays = it }
+        binding.etAutoDeleteForwarded.text?.toString()?.toIntOrNull()?.let { settings.autoDeleteForwardedDays = it }
         binding.etDefaultRetryCount.text?.toString()?.toIntOrNull()?.let { settings.defaultRetryCount = it }
         binding.etDefaultRetryDelay.text?.toString()?.toIntOrNull()?.let { settings.defaultRetryDelaySec = it }
         // Reflect any clamping back into the fields
         loadSettings()
         Toast.makeText(requireContext(), R.string.settings_saved, Toast.LENGTH_SHORT).show()
+        // Apply the new retention windows right away instead of waiting for the daily job.
+        val appContext = requireContext().applicationContext
+        CoroutineScope(Dispatchers.IO).launch { runCatching { CleanupWorker.cleanNow(appContext) } }
     }
 
     // ── Permissions & status ────────────────────────────────────────────────
