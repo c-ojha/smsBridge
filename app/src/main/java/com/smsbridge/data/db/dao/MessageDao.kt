@@ -33,6 +33,12 @@ interface MessageDao {
     @Query("UPDATE messages SET forwardedAt = :at WHERE id = :id")
     suspend fun markForwarded(id: Long, at: Long)
 
+    @Query("SELECT * FROM messages WHERE dispatchPending = 1 AND timestamp < :before ORDER BY id")
+    suspend fun getDispatchPending(before: Long): List<MessageEntity>
+
+    @Query("UPDATE messages SET dispatchPending = 0 WHERE id = :id")
+    suspend fun clearDispatchPending(id: Long)
+
     @Query("DELETE FROM messages WHERE forwardedAt IS NOT NULL AND forwardedAt < :olderThan")
     suspend fun deleteForwardedOlderThan(olderThan: Long): Int
 

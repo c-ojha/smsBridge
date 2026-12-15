@@ -36,6 +36,12 @@ class SmsRepository(
 
     suspend fun getPendingLogs(): List<DeliveryLogEntity> = deliveryLogDao.getPending()
 
+    /** Messages saved before [before] whose webhook dispatch never finished. */
+    suspend fun getInterruptedDispatches(before: Long): List<MessageEntity> =
+        messageDao.getDispatchPending(before)
+
+    suspend fun clearDispatchPending(messageId: Long) = messageDao.clearDispatchPending(messageId)
+
     suspend fun markForwarded(messageId: Long) =
         messageDao.markForwarded(messageId, System.currentTimeMillis())
 

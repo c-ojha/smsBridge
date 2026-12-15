@@ -15,7 +15,15 @@ import kotlinx.coroutines.*
  * Foreground service that:
  *  - Keeps the process alive (foreground priority, same as visible UI)
  *  - Processes incoming SMS: saves to local DB, dispatches to webhooks
- *  - Uses START_REDELIVER_INTENT so OS re-delivers SMS data if killed mid-flight
+ *
+ * Crash safety: each incoming message is saved with dispatchPending = true and the flag is
+ * cleared once its dispatch finishes. If the process dies mid-flight, the next service start
+ * re-dispatches only those unfinished messages.
+ *
+ * This deliberately does NOT use START_REDELIVER_INTENT. Android keeps every delivered intent
+ * until stopSelf(startId) is called for it, and this service never stops — so after a process
+ * death it re-delivered every SMS received since the service started, re-forwarding hundreds
+ * of old messages in one burst.
  */
 class SmsForegroundService : Service() {
 
@@ -32,6 +40,10 @@ class SmsForegroundService : Service() {
             NotificationHelper.NOTIF_FOREGROUND_ID,
             NotificationHelper.buildForegroundNotification(this)
         )
+        // Only rows older than this instance can be leftovers; anything newer is being
+        // handled by onStartCommand below.
+        val startedAt = System.currentTimeMillis()
+        scope.launch { runCatching { resumeInterruptedDispatches(startedAt) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -46,7 +58,8 @@ class SmsForegroundService : Service() {
                         address = sender,
                         body = body,
                         type = MessageType.INBOX,
-                        read = false
+                        read = false,
+                        dispatchPending = true
                     )
                 )
                 // Show incoming notification
@@ -55,13 +68,29 @@ class SmsForegroundService : Service() {
                     NotificationHelper.NOTIF_INCOMING_BASE_ID + sender.hashCode()
                 )
                 // Forward to matching webhooks
-                if (dispatcher.dispatch(sender, body) && messageId > 0) {
-                    smsRepo.markForwarded(messageId)
+                val forwarded = dispatcher.dispatch(sender, body)
+                if (messageId > 0) {
+                    smsRepo.clearDispatchPending(messageId)
+                    if (forwarded) smsRepo.markForwarded(messageId)
                 }
             }
         }
 
-        return START_REDELIVER_INTENT
+        // Restart after process death with a null intent — nothing is re-delivered.
+        return START_STICKY
+    }
+
+    /**
+     * Finishes dispatches cut short by process death. The flag is cleared before retrying, so
+     * a message is dispatched at most twice and one that crashes the app cannot loop forever.
+     */
+    private suspend fun resumeInterruptedDispatches(startedAt: Long) {
+        for (message in smsRepo.getInterruptedDispatches(before = startedAt)) {
+            smsRepo.clearDispatchPending(message.id)
+            if (dispatcher.dispatch(message.address, message.body)) {
+                smsRepo.markForwarded(message.id)
+            }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

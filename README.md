@@ -58,7 +58,7 @@ SMS arrives
     ↓
 SmsReceiver (SMS_DELIVER — fires even if app killed)
     ↓
-SmsForegroundService (foreground priority, START_REDELIVER_INTENT)
+SmsForegroundService (foreground priority, START_STICKY)
     ↓
 WebhookDispatcher
     ├── FilterMatcher (evaluate per-webhook rules)
@@ -71,7 +71,7 @@ WebhookDispatcher
 |---|---|
 | Default SMS app | `SMS_DELIVER` wakes app even if process is killed — Android OS guarantee |
 | `startForeground()` | Same kill priority as visible UI |
-| `START_REDELIVER_INTENT` | OS re-delivers SMS data if killed mid-flight |
+| `START_STICKY` + pending flag | Service restarts after a kill and re-dispatches only the messages whose forwarding had not finished |
 | `BootReceiver` | Restarts after phone reboot |
 | `LOCKED_BOOT_COMPLETED` | Starts even before screen unlock |
 
