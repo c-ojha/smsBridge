@@ -24,7 +24,7 @@ class AppSettings(context: Context) {
 
     /** When true, successful deliveries are not logged at all — only failures are kept. */
     var keepOnlyFailedLogs: Boolean
-        get() = prefs.getBoolean(KEY_ONLY_FAILED_LOGS, false)
+        get() = prefs.getBoolean(KEY_ONLY_FAILED_LOGS, DEFAULT_KEEP_ONLY_FAILED_LOGS)
         set(value) = prefs.edit().putBoolean(KEY_ONLY_FAILED_LOGS, value).apply()
 
     /** Newest delivery-log entries to keep. 0 = no limit. */
@@ -57,6 +57,7 @@ class AppSettings(context: Context) {
 
         const val DEFAULT_HTTP_TIMEOUT_SEC = 15
         const val DEFAULT_LOG_RETENTION_DAYS = 30
+        const val DEFAULT_KEEP_ONLY_FAILED_LOGS = true
         const val DEFAULT_MAX_LOG_ENTRIES = 1000
         const val DEFAULT_AUTO_DELETE_FORWARDED_DAYS = 0
         const val DEFAULT_RETRY_COUNT = 3
