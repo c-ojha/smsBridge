@@ -10,6 +10,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.smsbridge.R
+import com.smsbridge.data.db.entity.MessageEntity
 import com.smsbridge.databinding.FragmentConversationBinding
 import com.smsbridge.util.SmsUtils
 
@@ -32,15 +33,19 @@ class ConversationFragment : Fragment() {
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
 
         val layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
-        adapter = MessageAdapter()
+        adapter = MessageAdapter(onLongClick = { message -> confirmDeleteMessage(message) })
         binding.recyclerView.apply {
             this.layoutManager = layoutManager
             adapter = this@ConversationFragment.adapter
         }
 
         viewModel.messages.observe(viewLifecycleOwner) { messages ->
-            adapter.submitList(messages)
-            if (messages.isNotEmpty()) binding.recyclerView.scrollToPosition(messages.size - 1)
+            // Jump to the newest message only when one was added — not after a delete, which
+            // would yank the list away from the spot the user was looking at.
+            val grew = messages.size > adapter.itemCount
+            adapter.submitList(messages) {
+                if (grew && _binding != null) binding.recyclerView.scrollToPosition(messages.size - 1)
+            }
         }
 
         val address = arguments?.getString("address")?.takeIf { it.isNotBlank() }
@@ -70,6 +75,15 @@ class ConversationFragment : Fragment() {
             binding.etRecipient.visibility = View.GONE
             enterConversation(recipient)
         }
+    }
+
+    private fun confirmDeleteMessage(message: MessageEntity) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.delete_message)
+            .setMessage(message.body.take(200))
+            .setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteMessage(message.id) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun enterConversation(address: String) {

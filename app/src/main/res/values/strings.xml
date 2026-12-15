@@ -11,6 +11,8 @@
     <string name="no_messages">No messages yet</string>
     <string name="delete_all">Delete all conversations</string>
     <string name="delete_conversation">Delete conversation</string>
+    <string name="message_forwarded">%1$s · ✓ Forwarded</string>
+    <string name="delete_message">Delete this message?</string>
     <string name="delete_all_confirm">Delete ALL conversations? This cannot be undone.</string>
     <string name="delete_conversation_confirm">Delete this entire conversation? This cannot be undone.</string>
     <string name="compose">Compose</string>

@@ -34,6 +34,10 @@ class ConversationViewModel(app: Application) : AndroidViewModel(app) {
         repo.deleteConversation(address)
     }
 
+    fun deleteMessage(id: Long) = viewModelScope.launch(Dispatchers.IO) {
+        repo.deleteMessage(id)
+    }
+
     /** Sends the SMS and records it locally so it appears in the thread. */
     fun send(address: String, body: String) {
         SmsUtils.sendSms(getApplication(), address, body)

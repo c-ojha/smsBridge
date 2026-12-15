@@ -42,6 +42,9 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE forwardedAt IS NOT NULL AND forwardedAt < :olderThan")
     suspend fun deleteForwardedOlderThan(olderThan: Long): Int
 
+    @Query("DELETE FROM messages WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("DELETE FROM messages")
     suspend fun deleteAll()
 }
